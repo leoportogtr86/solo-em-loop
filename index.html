@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Pratique solos de guitarra com loop A–B e pausas para repetir.">
+  <title>Solo em Loop</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="./"><svg viewBox="0 0 48 26" aria-hidden="true"><path d="M19 7c-5-5-10-6-14 0-4 5-1 14 6 14 10 0 16-18 26-18 7 0 10 9 6 14-4 6-9 5-14 0"/></svg>Solo em Loop</a>
+    <a href="#ajuda">Como usar</a>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Estude o solo, frase por frase.</h1>
+      <p>Cole um link do YouTube, marque um trecho e pratique no seu ritmo.</p>
+    </div>
+    <form class="url-form" id="video-form">
+      <label for="url">Link do YouTube</label>
+      <input id="url" name="url" type="text" inputmode="url" maxlength="600" spellcheck="false" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required>
+      <button class="primary">Abrir vídeo</button>
+    </form>
+    <div class="notice"><p id="status" role="status">O YouTube só é carregado depois que você abre um vídeo.</p><a id="external" target="_blank" rel="noopener noreferrer" hidden>Abrir no YouTube ↗</a></div>
+    <div class="workspace">
+      <section aria-label="Reprodução do vídeo" class="media">
+        <div id="screen" class="screen">
+          <div class="empty">
+            <svg viewBox="0 0 48 26" aria-hidden="true"><path d="M19 7c-5-5-10-6-14 0-4 5-1 14 6 14 10 0 16-18 26-18 7 0 10 9 6 14-4 6-9 5-14 0"/></svg>
+            <p>Seu próximo solo começa aqui.</p><small>Cole o link acima para abrir o vídeo.</small>
+          </div>
+        </div>
+        <div class="transport">
+          <button type="button" id="back" disabled>−2 s</button>
+          <button type="button" id="rewind" disabled>Voltar ao início</button>
+          <label for="rate">Velocidade</label>
+          <select id="rate" disabled><option value="1">1×</option></select>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="loop-title">
+        <h2 id="loop-title">Loop A–B</h2>
+        <div class="mode" aria-label="Modo de repetição">
+          <button id="loop-mode" type="button" aria-pressed="true">Loop</button>
+          <button id="training-mode" type="button" aria-pressed="false">Modo treino</button>
+        </div>
+        <div class="markers">
+          <div>
+            <button type="button" id="mark-a" disabled>Marcar A<output id="a-label" aria-hidden="true">––:––</output></button>
+            <label class="fine" for="point-a">Início (s)</label>
+            <input id="point-a" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Em segundos" disabled>
+          </div>
+          <div>
+            <button type="button" id="mark-b" disabled>Marcar B<output id="b-label" aria-hidden="true">––:––</output></button>
+            <label class="fine" for="point-b">Fim (s)</label>
+            <input id="point-b" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Em segundos" disabled>
+          </div>
+        </div>
+        <button class="primary run" id="run" type="button" disabled>Iniciar loop</button>
+        <div class="rest" id="rest-row" hidden>
+          <label for="rest">Pausa para repetir</label>
+          <select id="rest"><option value="3">3 s</option><option value="5">5 s</option><option value="7" selected>7 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option></select>
+        </div>
+        <p class="phase" id="phase" role="status">Marque o começo e o fim da frase.</p>
+      </section>
+    </div>
+    <section class="saved" aria-labelledby="saved-title">
+      <form id="save">
+        <h2 id="saved-title">Trechos salvos</h2>
+        <label for="name">Nome</label><input id="name" maxlength="64" placeholder="Ex.: Solo – parte 1" required>
+        <label for="note">Nota</label><input id="note" maxlength="180" placeholder="Ex.: frase rápida, bend…">
+        <button class="primary" id="save-btn" disabled>Salvar trecho</button>
+      </form>
+      <ul id="segments" aria-label="Trechos deste vídeo"></ul>
+    </section>
+    <footer id="ajuda">
+      <p><strong>Atalhos:</strong> <span><kbd>Espaço</kbd> tocar/pausar</span> <span><kbd>A</kbd> início · <kbd>B</kbd> fim</span> <span><kbd>←</kbd> −2 s</span> <span><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> velocidade (0,5× / 0,75× / 1×)</span></p>
+      <details><summary>Como praticar</summary><p>Abra um vídeo e dê play no YouTube. Marque A e B no tempo atual ou digite os segundos. Em Loop, o trecho repete direto. No Modo treino, o vídeo pausa entre repetições para você tocar. Salve os trechos neste navegador. Nem todo vídeo permite reprodução incorporada, e os pontos não têm precisão garantida de quadro a quadro.</p></details>
+      <a href="https://github.com/leoportogtr86/solo-em-loop">Código no GitHub</a>
+    </footer>
+  </main>
+  <script type="module" src="/src/app.ts"></script>
+</body>
+</html>
