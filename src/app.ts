@@ -113,6 +113,7 @@ function tick() {
   const length = player.getDuration();
   if (length > 0 && duration !== length) {
     duration = length;
+    updateLibrary();
     syncRate();
     refresh();
   }
@@ -139,7 +140,7 @@ function tick() {
   }
 }
 function updateLibrary() {
-  renderSegments(rows, row => {
+  renderSegments(rows, row => ready && !!validSegment(row.a, row.b, duration), row => {
     if (!ready || !validSegment(row.a, row.b, duration)) { say('Dê play no vídeo antes de carregar o trecho.'); return; }
     stop(phase.kind !== 'idle');
     aInput.value = String(row.a);
@@ -211,6 +212,7 @@ async function openVideo(id: string) {
         ready = false;
         clearTimeout(startupTimeout);
         stop();
+        updateLibrary();
         say(errorText(event.data));
       }
     });

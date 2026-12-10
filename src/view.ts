@@ -6,7 +6,7 @@ export function element<T extends HTMLElement = HTMLElement>(id: string): T {
   return node as T;
 }
 
-export function renderSegments(rows: SavedSegment[], use: (segment: SavedSegment) => void, remove: (segment: SavedSegment) => void) {
+export function renderSegments(rows: SavedSegment[], canUse: (segment: SavedSegment) => boolean, use: (segment: SavedSegment) => void, remove: (segment: SavedSegment) => void) {
   const list = element('segments');
   list.replaceChildren();
   for (const row of rows) {
@@ -22,6 +22,7 @@ export function renderSegments(rows: SavedSegment[], use: (segment: SavedSegment
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
+      button.disabled = label === 'Carregar' && !canUse(row);
       button.setAttribute('aria-label', label + ' trecho ' + row.name);
       button.onclick = () => handler(row);
       buttons.append(button);
