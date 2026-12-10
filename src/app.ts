@@ -23,6 +23,8 @@ const rewind = element<HTMLButtonElement>('rewind');
 
 const PLAYING = 1;
 const ENDED = 0;
+const PAUSED = 2;
+const BUFFERING = 3;
 let player: YouTubePlayer | null = null;
 let request: AbortController | null = null;
 let currentVideo = '';
@@ -124,8 +126,17 @@ function tick() {
   phase = result.phase;
   if (result.effect === 'pause') player.pauseVideo();
   if (result.effect === 'restart') restart(range.a);
-  phaseLabel(phase.kind === 'resting' ? 'Sua vez: ' + Math.ceil((phase.until - now) / 1000) + ' s'
-    : mode === 'training' ? 'Ouvindo a frase…' : 'Loop ativo');
+  if (phase.kind === 'resting') {
+    phaseLabel('Sua vez: ' + Math.ceil((phase.until - now) / 1000) + ' s');
+  } else if (result.effect === 'restart' || state === PLAYING) {
+    phaseLabel(mode === 'training' ? 'Ouvindo a frase…' : 'Loop ativo');
+  } else if (state === BUFFERING) {
+    phaseLabel('Carregando trecho do YouTube…');
+  } else if (state === PAUSED) {
+    phaseLabel('Vídeo pausado. Toque em Play para continuar.');
+  } else {
+    phaseLabel('Aguardando o player do YouTube…');
+  }
 }
 function updateLibrary() {
   renderSegments(rows, row => {
