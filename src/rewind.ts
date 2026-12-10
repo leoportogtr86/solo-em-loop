@@ -1,17 +1,15 @@
 import type { Segment } from './domain.ts';
 
-export type Rewind = { source: 'buffer' | 'network'; deadline: number };
+const MAX_REWIND_WAIT_MS = 12000;
 
-export function beginRewind(now: number, source: Rewind['source'] = 'buffer'): Rewind {
-  return { source, deadline: now + (source === 'buffer' ? 750 : 12000) };
+export function rewindDeadline(now: number): number {
+  return now + MAX_REWIND_WAIT_MS;
 }
 
 export function inspectRewind(
-  rewind: Rewind, range: Segment, now: number, position: number, canSettle: boolean
-): 'settled' | 'wait' | 'retry' | 'timeout' {
-  // Observing B again is not proof of a successful seek. Leave a margin for short loops.
-  const nearStart = range.a + Math.min(0.4, (range.b - range.a) / 2);
-  if (canSettle && Number.isFinite(position) && position <= nearStart) return 'settled';
-  if (now < rewind.deadline) return 'wait';
-  return rewind.source === 'buffer' ? 'retry' : 'timeout';
+  deadline: number, range: Segment, now: number, position: number, playing: boolean
+): 'settled' | 'wait' | 'timeout' {
+  // With a short loop or a delayed sample, playback can already be past A.
+  if (playing && Number.isFinite(position) && position >= 0 && position < range.b) return 'settled';
+  return now < deadline ? 'wait' : 'timeout';
 }

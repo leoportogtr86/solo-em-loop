@@ -2,7 +2,7 @@ import { step, timeCode, validSegment, videoId, type Mode, type Phase, type Save
 import { readSegments, writeSegments } from './library.ts';
 import { createPlayer, errorText, type YouTubePlayer } from './player.ts';
 import { element, renderSegments } from './view.ts';
-import { beginRewind, inspectRewind, type Rewind } from './rewind.ts';
+import { inspectRewind, rewindDeadline } from './rewind.ts';
 
 const form = element<HTMLFormElement>('video-form');
 const url = element<HTMLInputElement>('url');
@@ -35,7 +35,7 @@ let duration = 0;
 let mode: Mode = 'loop';
 let phase: Phase = { kind: 'idle' };
 let ignoreEndUntil = 0;
-let pendingRewind: Rewind | null = null;
+let pendingRewind: number | null = null;
 let startupTimeout = 0;
 let rows: SavedSegment[] = [];
 
@@ -105,16 +105,14 @@ function chooseRate(value: number) {
   if (availableRates.includes(value)) player?.setPlaybackRate(value);
   else say('Velocidade indisponível para este vídeo. Escolha uma opção da lista.');
 }
-function restart(at: number, allowNetwork: boolean) {
+function restart(at: number, now: number) {
   if (!player) return;
-  ignoreEndUntil = performance.now() + 450;
+  pendingRewind = rewindDeadline(now);
+  ignoreEndUntil = now + 450;
   const playback = player.getPlayerState();
-  player.seekTo(at, allowNetwork);
-  if (playback !== PLAYING && playback !== BUFFERING) player.playVideo();
-}
-function rewindAfterPass(at: number, now: number, source: Rewind['source']) {
-  pendingRewind = beginRewind(now, source);
-  restart(at, source === 'network');
+  // Allow the official player to fetch missing media instead of waiting for a buffer-only seek.
+  player.seekTo(at, true);
+  if (playback !== PLAYING) player.playVideo();
 }
 function tick() {
   if (!player || !ready) return;
@@ -131,16 +129,15 @@ function tick() {
   const now = performance.now();
   const state = player.getPlayerState();
   const position = player.getCurrentTime();
-  if (pendingRewind) {
-    const result = inspectRewind(pendingRewind, range, now, position, state === PLAYING || state === PAUSED);
+  if (pendingRewind !== null) {
+    const result = inspectRewind(pendingRewind, range, now, position, state === PLAYING);
     if (result === 'settled') pendingRewind = null;
     else {
-      if (result === 'retry') {
-        rewindAfterPass(range.a, now, 'network');
-        phaseLabel('Carregando trecho do YouTube…');
-      } else if (result === 'timeout') {
+      if (result === 'timeout') {
         stop(true);
-        say('O YouTube não conseguiu voltar ao ponto A. Confira a conexão e tente iniciar novamente.');
+        say('O YouTube não conseguiu voltar ao ponto A. Dê Play no vídeo e inicie o loop de novo.');
+      } else {
+        phaseLabel('Voltando ao ponto A…');
       }
       return;
     }
@@ -149,10 +146,14 @@ function tick() {
   const result = step(phase, now, atEnd, mode, Number(rest.value));
   phase = result.phase;
   if (result.effect === 'pause') player.pauseVideo();
-  if (result.effect === 'restart') rewindAfterPass(range.a, now, 'buffer');
+  if (result.effect === 'restart') {
+    restart(range.a, now);
+    phaseLabel('Voltando ao ponto A…');
+    return;
+  }
   if (phase.kind === 'resting') {
     phaseLabel('Sua vez: ' + Math.ceil((phase.until - now) / 1000) + ' s');
-  } else if (result.effect === 'restart' || state === PLAYING) {
+  } else if (state === PLAYING) {
     phaseLabel(mode === 'training' ? 'Ouvindo a frase…' : 'Loop ativo');
   } else if (state === BUFFERING) {
     phaseLabel('Carregando trecho do YouTube…');
@@ -286,7 +287,7 @@ run.onclick = () => {
   const range = segment();
   if (!range || !ready) return;
   phase = { kind: 'listening' };
-  restart(range.a, true);
+  restart(range.a, performance.now());
   refresh();
   tick();
 };

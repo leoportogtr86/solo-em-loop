@@ -1,23 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { beginRewind, inspectRewind } from '../src/rewind.ts';
+import { rewindDeadline, inspectRewind } from '../src/rewind.ts';
 
 const range = { a: 10, b: 11 };
-test('volta a A usando o buffer sem precisar liberar nova busca', () => {
-  const rewind = beginRewind(100);
-  assert.equal(rewind.source, 'buffer');
-  assert.equal(inspectRewind(rewind, range, 200, 10.1, true), 'settled');
+test('aceita a volta mesmo quando já avançou dentro de um trecho curto', () => {
+  assert.equal(inspectRewind(rewindDeadline(100), range, 800, 10.8, true), 'settled');
 });
-test('se o player fica em B, aguarda antes de permitir uma nova busca', () => {
-  const rewind = beginRewind(100);
-  assert.equal(inspectRewind(rewind, range, 849, 11, true), 'wait');
-  assert.equal(inspectRewind(rewind, range, 850, 11, true), 'retry');
+test('não considera um player parado ou carregando como reprodução retomada', () => {
+  assert.equal(inspectRewind(rewindDeadline(100), range, 800, 10, false), 'wait');
 });
-test('tempo perto de A enquanto o player carrega não confirma retomada', () => {
-  assert.equal(inspectRewind(beginRewind(100), range, 200, 10.1, false), 'wait');
+test('não considera o tempo em B como sinal de retorno', () => {
+  assert.equal(inspectRewind(rewindDeadline(100), range, 800, 11, true), 'wait');
 });
-test('a busca pela rede se encerra se o player não voltar, sem novas tentativas', () => {
-  const rewind = beginRewind(850, 'network');
-  assert.equal(inspectRewind(rewind, range, 1000, 10, true), 'settled');
-  assert.equal(inspectRewind(rewind, range, 12850, 11, true), 'timeout');
+test('expira a tentativa que ficou parada em B em vez de insistir em novas buscas', () => {
+  assert.equal(inspectRewind(rewindDeadline(100), range, 12100, 11, false), 'timeout');
 });

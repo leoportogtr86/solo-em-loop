@@ -25,7 +25,7 @@ npm run build
 
 - `src/domain.ts`: formatos, validação do trecho e regras de repetição.
 - `src/player.ts`: adaptação da API oficial do player do YouTube.
-- `src/rewind.ts`: tentativa de usar o buffer existente e retorno pela rede se necessário.
+- `src/rewind.ts`: verificação da retomada de reprodução ao voltar ao ponto A.
 - `src/library.ts`: persistência dos trechos e notas no navegador.
 - `src/view.ts` e `src/style.css`: apresentação.
 - `src/app.ts`: liga as ações da interface às regras, ao player e à biblioteca.
@@ -34,7 +34,7 @@ npm run build
 
 ## Limites e privacidade
 
-Não há login, backend do app ou download de vídeo. Só carregamos o player oficial do YouTube quando você abre um link; a reprodução faz conexões com o YouTube. Vídeos privados, bloqueados para incorporação, transmissões ao vivo em andamento ou restrições do navegador podem impedir o uso. A primeira ida ao ponto A pode carregar dados. Ao repetir, o app tenta voltar a A sem solicitar novos dados de imediato; se o player não voltar, permite uma nova busca. O buffer pertence ao YouTube e pode ser descartado pelo player. O app não guarda cópias do vídeo, e o loop não é quadro a quadro. Se o navegador bloquear o reinício automático, toque no Play nativo e inicie o treino outra vez.
+Não há login, backend do app ou download de vídeo. Só carregamos o player oficial do YouTube quando você abre um link; a reprodução faz conexões com o YouTube. Vídeos privados, bloqueados para incorporação, transmissões ao vivo em andamento ou restrições do navegador podem impedir o uso. Ao voltar ao ponto A, o app permite que o player do YouTube busque os dados que faltarem. Isso não recarrega a página nem troca o player, mas pode provocar uma breve pausa. O app não guarda cópias do vídeo, e o loop não é quadro a quadro. Se o navegador bloquear o reinício automático, toque no Play nativo e inicie o treino outra vez.
 
 As anotações não são enviadas a um servidor e não sincronizam entre aparelhos. Se limpar os dados do site, elas serão removidas.
 
