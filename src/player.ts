@@ -1,14 +1,6 @@
-export interface YouTubePlayer {
-  destroy(): void;
-  playVideo(): void;
-  pauseVideo(): void;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  getPlayerState(): number;
-  getPlaybackRate(): number;
-  getAvailablePlaybackRates(): number[];
-  setPlaybackRate(rate: number): void;
+import type { VideoPlayer } from './video-player.ts';
+
+export interface YouTubePlayer extends VideoPlayer {
   getIframe(): HTMLIFrameElement;
 }
 type PlayerEvent = { target: YouTubePlayer; data: number };

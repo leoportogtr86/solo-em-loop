@@ -7,8 +7,8 @@
   <meta name="description" content="Pratique solos de guitarra com loop A–B e pausas para repetir.">
   <title>Solo em Loop</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./assets/index-DDKLPtqh.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BxZH3M_6.css">
+  <script type="module" crossorigin src="./assets/index-GSsJotP4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-c4KYjY36.css">
 </head>
 <body>
   <header class="top wrap">
@@ -18,20 +18,29 @@
   <main class="wrap">
     <div class="intro">
       <h1>Estude o solo, frase por frase.</h1>
-      <p>Cole um link do YouTube, marque um trecho e pratique no seu ritmo.</p>
+      <p>Abra um vídeo do YouTube ou do seu aparelho e pratique no seu ritmo.</p>
+    </div>
+    <div class="sources" role="group" aria-label="Fonte do vídeo">
+      <button id="source-youtube" type="button" aria-pressed="true" aria-controls="video-form">YouTube</button>
+      <button id="source-local" type="button" aria-pressed="false" aria-controls="local-form">Arquivo local</button>
     </div>
     <form class="url-form" id="video-form">
       <label for="url">Link do YouTube</label>
       <input id="url" name="url" type="text" inputmode="url" maxlength="600" spellcheck="false" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required>
       <button class="primary">Abrir vídeo</button>
     </form>
-    <div class="notice"><p id="status" role="status">O YouTube só é carregado depois que você abre um vídeo.</p><a id="external" target="_blank" rel="noopener noreferrer" hidden>Abrir no YouTube ↗</a></div>
+    <div class="local-form" id="local-form" hidden>
+      <label for="video-file">Escolher vídeo</label>
+      <input id="video-file" type="file" accept="video/*,.mp4,.m4v,.webm,.mov,.ogv,.ogg,.mkv,.avi,.3gp,.mpeg,.mpg,.ts,.m2ts,.wmv" aria-describedby="file-help">
+      <small id="file-help">Sem upload. MP4 e WebM são as opções mais comuns. MOV, MKV e outros dependem do navegador e do codec.</small>
+    </div>
+    <div class="notice"><p id="status" role="status">Escolha a fonte acima. O arquivo local fica no seu aparelho.</p><a id="external" target="_blank" rel="noopener noreferrer" hidden>Abrir no YouTube ↗</a></div>
     <div class="workspace">
       <section aria-label="Reprodução do vídeo" class="media">
         <div id="screen" class="screen">
           <div class="empty">
             <svg viewBox="0 0 48 26" aria-hidden="true"><path d="M19 7c-5-5-10-6-14 0-4 5-1 14 6 14 10 0 16-18 26-18 7 0 10 9 6 14-4 6-9 5-14 0"/></svg>
-            <p>Seu próximo solo começa aqui.</p><small>Cole o link acima para abrir o vídeo.</small>
+            <p>Seu próximo solo começa aqui.</p><small>Cole um link ou escolha um vídeo do seu aparelho.</small>
           </div>
         </div>
         <div class="transport">
@@ -78,7 +87,7 @@
     </section>
     <footer id="ajuda">
       <p><strong>Atalhos:</strong> <span><kbd>Espaço</kbd> tocar/pausar</span> <span><kbd>A</kbd> início · <kbd>B</kbd> fim</span> <span><kbd>←</kbd> −2 s</span> <span><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> velocidade (0,5× / 0,75× / 1×)</span></p>
-      <details><summary>Como praticar</summary><p>Abra um vídeo e dê play no YouTube. Marque A e B no tempo atual ou digite os segundos. Em Loop, o trecho repete direto. No Modo treino, o vídeo pausa entre repetições para você tocar. Salve os trechos neste navegador. Nem todo vídeo permite reprodução incorporada, e os pontos não têm precisão garantida de quadro a quadro.</p></details>
+      <details><summary>Como praticar</summary><p>Abra um vídeo do YouTube ou selecione um arquivo do aparelho. Marque A e B no tempo atual ou digite os segundos. Em Loop, o trecho repete direto. No Modo treino, o vídeo pausa entre repetições para você tocar. Salve os trechos neste navegador. Para rever as marcações de um vídeo local, selecione o mesmo arquivo. Se um formato não abrir, tente MP4 com vídeo H.264 e áudio AAC. Nem todo vídeo do YouTube permite incorporação, e o loop não tem precisão de quadro a quadro.</p></details>
       <a href="https://github.com/leoportogtr86/solo-em-loop">Código no GitHub</a>
     </footer>
   </main>

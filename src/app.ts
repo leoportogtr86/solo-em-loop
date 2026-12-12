@@ -1,6 +1,8 @@
 import { step, timeCode, validSegment, videoId, type Mode, type Phase, type SavedSegment } from './domain.ts';
 import { readSegments, writeSegments } from './library.ts';
-import { createPlayer, errorText, type YouTubePlayer } from './player.ts';
+import { createPlayer, errorText } from './player.ts';
+import { createLocalPlayer, localVideoKey } from './local-player.ts';
+import { BUFFERING, ENDED, PAUSED, PLAYING, type VideoPlayer } from './video-player.ts';
 import { element, renderSegments } from './view.ts';
 import { inspectRewind, rewindDeadline } from './rewind.ts';
 
@@ -22,11 +24,10 @@ const noteInput = element<HTMLInputElement>('note');
 const back = element<HTMLButtonElement>('back');
 const rewind = element<HTMLButtonElement>('rewind');
 
-const PLAYING = 1;
-const ENDED = 0;
-const PAUSED = 2;
-const BUFFERING = 3;
-let player: YouTubePlayer | null = null;
+const fileInput = element<HTMLInputElement>('video-file');
+type Source = 'youtube' | 'local';
+let source: Source = 'youtube';
+let player: VideoPlayer | null = null;
 let request: AbortController | null = null;
 let currentVideo = '';
 let availableRates = [1];
@@ -108,7 +109,7 @@ function chooseRate(value: number) {
 function restart(at: number, now: number) {
   if (!player) return;
   pendingRewind = rewindDeadline(now);
-  ignoreEndUntil = now + 450;
+  ignoreEndUntil = now + (source === 'youtube' ? 450 : 0);
   const playback = player.getPlayerState();
   // Allow the official player to fetch missing media instead of waiting for a buffer-only seek.
   player.seekTo(at, true);
@@ -117,7 +118,7 @@ function restart(at: number, now: number) {
 function tick() {
   if (!player || !ready) return;
   const length = player.getDuration();
-  if (length > 0 && duration !== length) {
+  if (Number.isFinite(length) && length >= 0 && duration !== length) {
     duration = length;
     updateLibrary();
     syncRate();
@@ -135,7 +136,8 @@ function tick() {
     else {
       if (result === 'timeout') {
         stop(true);
-        say('O YouTube não conseguiu voltar ao ponto A. Dê Play no vídeo e inicie o loop de novo.');
+        say((source === 'youtube' ? 'O YouTube' : 'O player local')
+          + ' não conseguiu voltar ao ponto A. Dê Play e inicie o loop de novo.');
       } else {
         phaseLabel('Voltando ao ponto A…');
       }
@@ -156,11 +158,11 @@ function tick() {
   } else if (state === PLAYING) {
     phaseLabel(mode === 'training' ? 'Ouvindo a frase…' : 'Loop ativo');
   } else if (state === BUFFERING) {
-    phaseLabel('Carregando trecho do YouTube…');
+    phaseLabel(source === 'youtube' ? 'Carregando trecho do YouTube…' : 'Carregando trecho…');
   } else if (state === PAUSED) {
     phaseLabel('Vídeo pausado. Toque em Play para continuar.');
   } else {
-    phaseLabel('Aguardando o player do YouTube…');
+    phaseLabel('Aguardando o player…');
   }
 }
 function updateLibrary() {
@@ -183,7 +185,7 @@ function updateLibrary() {
     say('Trecho removido.');
   });
 }
-async function openVideo(id: string) {
+function resetSource(nextSource: Source, key: string) {
   request?.abort();
   clearTimeout(startupTimeout);
   player?.destroy();
@@ -194,12 +196,74 @@ async function openVideo(id: string) {
   pendingRewind = null;
   const controller = new AbortController();
   request = controller;
-  currentVideo = id;
+  source = nextSource;
+  currentVideo = key;
+  ignoreEndUntil = 0;
   availableRates = [1];
   rate.replaceChildren(new Option('1×', '1'));
   aInput.value = bInput.value = nameInput.value = noteInput.value = '';
-  rows = readSegments(id);
+  rows = readSegments(key);
   updateLibrary();
+  external.hidden = true;
+  external.removeAttribute('href');
+  return controller;
+}
+function handleReady(message: string) {
+  clearTimeout(startupTimeout);
+  ready = true;
+  syncRate();
+  tick();
+  refresh();
+  say(message);
+}
+function handlePlayBlocked() {
+  stop();
+  say('O navegador bloqueou a reprodução automática. Toque em Play no vídeo e tente novamente.');
+}
+function selectSource(next: Source) {
+  for (const name of ['youtube', 'local'] as const) {
+    element('source-' + name).setAttribute('aria-pressed', String(next === name));
+  }
+  form.hidden = next !== 'youtube';
+  element('local-form').hidden = next !== 'local';
+}
+function openLocalVideo(file: File) {
+  if (!file.size) { say('Esse arquivo está vazio. Escolha outro vídeo.'); return; }
+  const controller = resetSource('local', localVideoKey(file));
+  const video = document.createElement('video');
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = 'metadata';
+  video.setAttribute('aria-label', 'Vídeo local');
+  screen.replaceChildren(video);
+  refresh();
+  say('Abrindo vídeo local…');
+  function error() {
+    if (controller.signal.aborted) return;
+    ready = false;
+    duration = 0;
+    stop();
+    updateLibrary();
+    say('Não consegui ler esse vídeo. O arquivo pode estar danificado ou usar um codec incompatível. Tente MP4 (H.264 + AAC).');
+  }
+  player = createLocalPlayer(video, file, {
+    onReady: () => {
+      if (controller.signal.aborted) return;
+      if (!video.videoWidth || !Number.isFinite(video.duration) || video.duration <= 0) { error(); return; }
+      handleReady('Vídeo local: ' + file.name + '. Marque A e B para praticar.');
+    },
+    onChange: () => {
+      if (!ready || controller.signal.aborted) return;
+      syncRate();
+      if (player?.getPlayerState() === PLAYING && phase.kind === 'resting') stop();
+      tick();
+    },
+    onError: error,
+    onPlayBlocked: handlePlayBlocked
+  });
+}
+async function openVideo(id: string) {
+  const controller = resetSource('youtube', id);
   external.href = 'https://www.youtube.com/watch?v=' + id;
   external.hidden = false;
   const host = document.createElement('div');
@@ -211,13 +275,8 @@ async function openVideo(id: string) {
       onReady: event => {
         if (controller.signal.aborted) return;
         player = event.target;
-        clearTimeout(startupTimeout);
-        ready = true;
-        player.getIframe().title = 'Vídeo do YouTube';
-        syncRate();
-        tick();
-        refresh();
-        say('Dê play no vídeo e marque A e B.');
+        event.target.getIframe().title = 'Vídeo do YouTube';
+        handleReady('Dê play no vídeo e marque A e B.');
       },
       onStateChange: event => {
         if (!ready || controller.signal.aborted) return;
@@ -229,8 +288,7 @@ async function openVideo(id: string) {
       onPlaybackRateChange: () => { if (!controller.signal.aborted) { syncRate(); refresh(); } },
       onAutoplayBlocked: () => {
         if (controller.signal.aborted) return;
-        stop();
-        say('O navegador bloqueou a reprodução automática. Toque em Play no vídeo e tente novamente.');
+        handlePlayBlocked();
       },
       onError: event => {
         if (controller.signal.aborted) return;
@@ -252,6 +310,13 @@ async function openVideo(id: string) {
     say(err instanceof Error ? err.message : 'Não consegui abrir o player.');
   }
 }
+element('source-youtube').onclick = () => selectSource('youtube');
+element('source-local').onclick = () => selectSource('local');
+fileInput.onchange = () => {
+  const file = fileInput.files?.[0];
+  fileInput.value = '';
+  if (file) openLocalVideo(file);
+};
 form.onsubmit = event => {
   event.preventDefault();
   const id = videoId(url.value);
@@ -279,7 +344,7 @@ rewind.onclick = () => {
   if (!player || !ready) return;
   if (phase.kind === 'resting') stop();
   pendingRewind = null;
-  ignoreEndUntil = performance.now() + 450;
+  ignoreEndUntil = performance.now() + (source === 'youtube' ? 450 : 0);
   player.seekTo(segment()?.a ?? 0, true);
 };
 run.onclick = () => {
@@ -306,7 +371,7 @@ element<HTMLFormElement>('save').onsubmit = event => {
 };
 document.addEventListener('keydown', event => {
   if (!player || !ready || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
-    || event.repeat || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, a, summary, [contenteditable]'))) return;
+    || event.repeat || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, a, summary, video, [contenteditable]'))) return;
   const key = event.key.toLowerCase();
   const actions: Record<string, () => void> = {
     a: () => markA.click(), b: () => markB.click(), arrowleft: () => back.click(),
