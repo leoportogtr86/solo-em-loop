@@ -5,6 +5,7 @@ import { createLocalPlayer, localVideoKey } from './local-player.ts';
 import { BUFFERING, ENDED, PAUSED, PLAYING, type VideoPlayer } from './video-player.ts';
 import { element, renderSegments } from './view.ts';
 import { inspectRewind, rewindDeadline } from './rewind.ts';
+import { handleShortcut } from './shortcuts.ts';
 
 const form = element<HTMLFormElement>('video-form');
 const url = element<HTMLInputElement>('url');
@@ -369,20 +370,21 @@ element<HTMLFormElement>('save').onsubmit = event => {
   nameInput.value = noteInput.value = '';
   say('Trecho salvo: ' + name);
 };
+const shortcuts = {
+  'mark-a': () => markA.click(),
+  'mark-b': () => markB.click(),
+  back: () => back.click(),
+  'rate-slow': () => chooseRate(.5),
+  'rate-medium': () => chooseRate(.75),
+  'rate-normal': () => chooseRate(1),
+  'toggle-playback': () => {
+    if (phase.kind !== 'idle') stop(true);
+    else if (player?.getPlayerState() === PLAYING) player.pauseVideo();
+    else player?.playVideo();
+  }
+};
 document.addEventListener('keydown', event => {
-  if (!player || !ready || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
-    || event.repeat || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, button, a, summary, video, [contenteditable]'))) return;
-  const key = event.key.toLowerCase();
-  const actions: Record<string, () => void> = {
-    a: () => markA.click(), b: () => markB.click(), arrowleft: () => back.click(),
-    '1': () => chooseRate(.5), '2': () => chooseRate(.75), '3': () => chooseRate(1),
-    ' ': () => {
-      if (phase.kind !== 'idle') stop(true);
-      else if (player?.getPlayerState() === PLAYING) player.pauseVideo();
-      else player?.playVideo();
-    }
-  };
-  if (Object.hasOwn(actions, key)) { event.preventDefault(); actions[key](); }
+  if (player && ready) handleShortcut(event, shortcuts);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && phase.kind !== 'idle') stop(true);

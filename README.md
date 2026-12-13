@@ -29,6 +29,7 @@ npm run build
 - `src/local-player.ts`: reprodução de arquivos com o player nativo e descarte da URL temporária.
 - `src/rewind.ts`: verificação da retomada de reprodução ao voltar ao ponto A.
 - `src/library.ts`: persistência dos trechos e notas no navegador.
+- `src/shortcuts.ts`: mapeamento dos atalhos e preservação do comportamento dos controles nativos.
 - `src/view.ts` e `src/style.css`: apresentação.
 - `src/app.ts`: liga as ações da interface às regras, ao player e à biblioteca.
 - `test/`: testes automatizados da lógica.
